@@ -1,0 +1,151 @@
+{
+  "info": {
+    "name": "DevConnect API (Group B)",
+    "description": "Postman collection for verifying Developer and Project modules.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Developers - Create",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Abhimanyu\",\n  \"email\": \"abhimanyu@devconnect.io\",\n  \"phoneNumber\": \"9876543210\",\n  \"bio\": \"Backend engineer\",\n  \"city\": \"Bangalore\",\n  \"yearsOfExperience\": 3.5,\n  \"gitHubUrl\": \"abhimanyu-dev\",\n  \"skills\": [\"Java\", \"Spring Boot\"]\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/developers"
+      }
+    },
+    {
+      "name": "Developers - List All",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/developers"
+      }
+    },
+    {
+      "name": "Developers - Get By ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/developers/1"
+      }
+    },
+    {
+      "name": "Developers - Full Update (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Abhimanyu Negi\",\n  \"email\": \"abhimanyu@devconnect.io\",\n  \"phoneNumber\": \"9876543210\",\n  \"bio\": \"Senior backend engineer\",\n  \"city\": \"Delhi\",\n  \"yearsOfExperience\": 4.0,\n  \"gitHubUrl\": \"abhimanyu-dev\",\n  \"skills\": [\"Java\", \"PostgreSQL\"]\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/developers/1"
+      }
+    },
+    {
+      "name": "Developers - Partial Update (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"city\": \"Pune\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/developers/1"
+      }
+    },
+    {
+      "name": "Developers - Search By Skill",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/developers/search?skill=Java"
+      }
+    },
+    {
+      "name": "Developers - Projects By Developer ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/developers/1/projects"
+      }
+    },
+    {
+      "name": "Projects - Create",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"DevConnect API\",\n  \"description\": \"Developer collaboration platform\",\n  \"ownerId\": 1,\n  \"skills\": [\"Java\", \"Spring Boot\"]\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/projects"
+      }
+    },
+    {
+      "name": "Projects - List All",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects"
+      }
+    },
+    {
+      "name": "Projects - Get By ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects/1"
+      }
+    },
+    {
+      "name": "Projects - Full Update (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"DevConnect Platform\",\n  \"description\": \"Updated project description\",\n  \"status\": \"IN_PROGRESS\",\n  \"skills\": [\"Spring Boot\", \"PostgreSQL\"]\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/projects/1"
+      }
+    },
+    {
+      "name": "Projects - Partial Update (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/projects/1"
+      }
+    },
+    {
+      "name": "Projects - Search By Skill",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects/search?skill=Spring%20Boot"
+      }
+    },
+    {
+      "name": "Projects - By Developer ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects/developer/1"
+      }
+    }
+  ]
+}
+

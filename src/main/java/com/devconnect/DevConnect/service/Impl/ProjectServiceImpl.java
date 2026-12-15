@@ -1,19 +1,19 @@
 package com.devconnect.DevConnect.service.Impl;
 
-import com.devconnect.DevConnect.dto.project.AddProjectMemberRequestDTO;
-import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
-import com.devconnect.DevConnect.dto.project.ProjectMemberResponseDTO;
-import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
+import com.devconnect.DevConnect.dto.project.*;
+import com.devconnect.DevConnect.exception.BadRequestException;
 import com.devconnect.DevConnect.exception.DuplicateResourceException;
 import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.*;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.repository.ProjectMemberRepository;
 import com.devconnect.DevConnect.repository.ProjectRepository;
+import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.ProjectService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -22,13 +22,16 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepository;
     private final DeveloperRepository developerRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final SkillRepository skillRepository;
 
     public ProjectServiceImpl(ProjectRepository projectRepository,
                               DeveloperRepository developerRepository,
-                              ProjectMemberRepository projectMemberRepository) {
+                              ProjectMemberRepository projectMemberRepository,
+                              SkillRepository skillRepository) {
         this.projectRepository = projectRepository;
         this.developerRepository = developerRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.skillRepository = skillRepository;
     }
 
     @Override
@@ -42,6 +45,7 @@ public class ProjectServiceImpl implements ProjectService {
         project.setDescription(requestDTO.getDescription());
         project.setStatus(requestDTO.getStatus() != null ? requestDTO.getStatus() : ProjectStatus.OPEN);
         project.setOwner(owner);
+        project.setSkills(resolveSkills(requestDTO.getSkills()));
 
         Project savedProject = projectRepository.save(project);
 
@@ -77,11 +81,72 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     @Transactional
+    public ProjectResponseDTO replaceProject(Long projectId, UpdateProjectRequestDTO requestDTO) {
+        Project existing = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + projectId));
+
+        existing.setTitle(requestDTO.getTitle());
+        existing.setDescription(requestDTO.getDescription());
+        existing.setStatus(requestDTO.getStatus());
+        existing.setSkills(resolveSkills(requestDTO.getSkills()));
+
+        return ProjectResponseDTO.from(projectRepository.save(existing));
+    }
+
+    @Override
+    @Transactional
+    public ProjectResponseDTO updateProject(Long projectId, PatchProjectRequestDTO requestDTO) {
+        if (requestDTO == null) {
+            throw new BadRequestException("Update payload must not be empty");
+        }
+
+        Project existing = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + projectId));
+
+        if (requestDTO.getTitle() != null) {
+            existing.setTitle(requestDTO.getTitle());
+        }
+        if (requestDTO.getDescription() != null) {
+            existing.setDescription(requestDTO.getDescription());
+        }
+        if (requestDTO.getStatus() != null) {
+            existing.setStatus(requestDTO.getStatus());
+        }
+        if (requestDTO.getSkills() != null) {
+            existing.setSkills(resolveSkills(requestDTO.getSkills()));
+        }
+
+        return ProjectResponseDTO.from(projectRepository.save(existing));
+    }
+
+    @Override
+    @Transactional
     public ProjectResponseDTO updateProjectStatus(Long projectId, ProjectStatus status) {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + projectId));
         project.setStatus(status);
         return ProjectResponseDTO.from(projectRepository.save(project));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getProjectsBySkill(String skill) {
+        return projectRepository.findProjectsBySkill(skill)
+                .stream()
+                .map(ProjectResponseDTO::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getProjectsByDeveloperId(Long developerId) {
+        if (!developerRepository.existsById(developerId)) {
+            throw new ResourceNotFoundException("Developer not found with id: " + developerId);
+        }
+        return projectRepository.findProjectsByDeveloperId(developerId)
+                .stream()
+                .map(ProjectResponseDTO::from)
+                .toList();
     }
 
     @Override
@@ -135,5 +200,24 @@ public class ProjectServiceImpl implements ProjectService {
                         "Membership not found for project " + projectId + " and developer " + developerId));
         projectMemberRepository.delete(member);
     }
-}
 
+    private List<Skill> resolveSkills(List<String> skillNames) {
+        if (skillNames == null || skillNames.isEmpty()) {
+            return List.of();
+        }
+
+        List<Skill> resolved = new ArrayList<>();
+        for (String rawName : skillNames) {
+            if (rawName == null || rawName.isBlank()) {
+                continue;
+            }
+            String trimmed = rawName.trim();
+            Skill skill = skillRepository.findByNameIgnoreCase(trimmed)
+                    .orElseGet(() -> skillRepository.save(new Skill(trimmed, "General")));
+            if (!resolved.contains(skill)) {
+                resolved.add(skill);
+            }
+        }
+        return resolved;
+    }
+}

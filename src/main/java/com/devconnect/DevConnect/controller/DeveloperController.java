@@ -2,23 +2,28 @@ package com.devconnect.DevConnect.controller;
 
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
+import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
 import com.devconnect.DevConnect.service.DeveloperService;
+import com.devconnect.DevConnect.service.ProjectService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/developers")
 public class DeveloperController {
 
     private final DeveloperService developerService;
+    private final ProjectService projectService;
 
-    public DeveloperController(DeveloperService developerService) {
+    public DeveloperController(DeveloperService developerService, ProjectService projectService) {
         this.developerService = developerService;
+        this.projectService = projectService;
     }
 
     @GetMapping
@@ -33,6 +38,15 @@ public class DeveloperController {
     @GetMapping("/{id}")
     public ResponseEntity<DeveloperResponseDTO> getDeveloperByID(@PathVariable Long id) {
         return ResponseEntity.ok(developerService.getDeveloperByID(id));
+    }
+
+    @GetMapping("/{id}/projects")
+    public ResponseEntity<List<ProjectResponseDTO>> getProjectsByDeveloper(@PathVariable Long id) {
+        List<ProjectResponseDTO> projects = projectService.getProjectsByDeveloperId(id);
+        if (projects.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(projects);
     }
 
     @GetMapping("/search")
@@ -56,7 +70,7 @@ public class DeveloperController {
     @PutMapping("/{id}")
     public ResponseEntity<DeveloperResponseDTO> replaceDeveloper(
             @PathVariable Long id,
-            @Valid @RequestBody CreateDeveloperRequestDTO request
+            @Valid @RequestBody UpdateDeveloperRequestDTO request
     ) {
         return ResponseEntity.ok(developerService.replaceDeveloper(id, request));
     }
@@ -64,9 +78,9 @@ public class DeveloperController {
     @PatchMapping("/{id}")
     public ResponseEntity<DeveloperResponseDTO> updateDeveloper(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> updatedValues
+            @Valid @RequestBody PatchDeveloperRequestDTO request
     ) {
-        return ResponseEntity.ok(developerService.updateDeveloper(id, updatedValues));
+        return ResponseEntity.ok(developerService.updateDeveloper(id, request));
     }
 
     @DeleteMapping("/{id}")

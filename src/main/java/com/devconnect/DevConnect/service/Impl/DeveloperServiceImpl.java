@@ -2,6 +2,8 @@ package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
+import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
 import com.devconnect.DevConnect.exception.BadRequestException;
 import com.devconnect.DevConnect.exception.DuplicateResourceException;
 import com.devconnect.DevConnect.exception.ResourceNotFoundException;
@@ -15,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
@@ -66,91 +67,89 @@ public class DeveloperServiceImpl implements DeveloperService {
         }
 
         Developer developer = new Developer();
-        applyRequest(developer, requestDTO);
+        developer.setName(requestDTO.getName());
+        developer.setEmail(requestDTO.getEmail());
+        developer.setPhoneNumber(requestDTO.getPhoneNumber());
+        developer.setBio(requestDTO.getBio());
+        developer.setCity(requestDTO.getCity());
+        developer.setYearsOfExperience(requestDTO.getYearsOfExperience());
+        developer.setGithubInURL(requestDTO.getGitHubUrl());
+        developer.setLinkedInURL(requestDTO.getLinkedInUrl());
+        developer.setSkills(resolveSkills(requestDTO.getSkills()));
 
-        Developer saved = developerRepository.save(developer);
-        return DeveloperResponseDTO.from(saved);
+        return DeveloperResponseDTO.from(developerRepository.save(developer));
     }
 
     @Override
     @Transactional
-    public DeveloperResponseDTO replaceDeveloper(Long developerId, CreateDeveloperRequestDTO requestDTO) {
+    public DeveloperResponseDTO replaceDeveloper(Long developerId, UpdateDeveloperRequestDTO requestDTO) {
         Developer existing = developerRepository.findById(developerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Developer not found with id: " + developerId));
 
-        developerRepository.findByEmail(requestDTO.getEmail())
-                .filter(other -> !other.getDeveloperId().equals(developerId))
-                .ifPresent(other -> {
-                    throw new DuplicateResourceException("Email already in use: " + requestDTO.getEmail());
-                });
+        ensureUniqueEmailAndPhone(developerId, requestDTO.getEmail(), requestDTO.getPhoneNumber());
 
-        developerRepository.findByPhoneNumber(requestDTO.getPhoneNumber())
-                .filter(other -> !other.getDeveloperId().equals(developerId))
-                .ifPresent(other -> {
-                    throw new DuplicateResourceException("Phone number already in use: " + requestDTO.getPhoneNumber());
-                });
+        existing.setName(requestDTO.getName());
+        existing.setEmail(requestDTO.getEmail());
+        existing.setPhoneNumber(requestDTO.getPhoneNumber());
+        existing.setBio(requestDTO.getBio());
+        existing.setCity(requestDTO.getCity());
+        existing.setYearsOfExperience(requestDTO.getYearsOfExperience());
+        existing.setGithubInURL(requestDTO.getGitHubUrl());
+        existing.setLinkedInURL(requestDTO.getLinkedInUrl());
+        existing.setSkills(resolveSkills(requestDTO.getSkills()));
 
-        applyRequest(existing, requestDTO);
-        Developer saved = developerRepository.save(existing);
-        return DeveloperResponseDTO.from(saved);
+        return DeveloperResponseDTO.from(developerRepository.save(existing));
     }
 
     @Override
     @Transactional
-    public DeveloperResponseDTO updateDeveloper(Long developerId, Map<String, Object> updatedValues) {
-        if (updatedValues == null || updatedValues.isEmpty()) {
+    public DeveloperResponseDTO updateDeveloper(Long developerId, PatchDeveloperRequestDTO requestDTO) {
+        if (requestDTO == null) {
             throw new BadRequestException("Update payload must not be empty");
         }
 
         Developer existing = developerRepository.findById(developerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Developer not found with id: " + developerId));
 
-        updatedValues.forEach((key, value) -> {
-            switch (key) {
-                case "name" -> existing.setName((String) value);
-                case "email" -> {
-                    String newEmail = (String) value;
-                    developerRepository.findByEmail(newEmail)
-                            .filter(other -> !other.getDeveloperId().equals(developerId))
-                            .ifPresent(other -> {
-                                throw new DuplicateResourceException("Email already in use: " + newEmail);
-                            });
-                    existing.setEmail(newEmail);
-                }
-                case "phoneNumber" -> {
-                    String newPhone = (String) value;
-                    developerRepository.findByPhoneNumber(newPhone)
-                            .filter(other -> !other.getDeveloperId().equals(developerId))
-                            .ifPresent(other -> {
-                                throw new DuplicateResourceException("Phone number already in use: " + newPhone);
-                            });
-                    existing.setPhoneNumber(newPhone);
-                }
-                case "bio" -> existing.setBio((String) value);
-                case "city" -> existing.setCity((String) value);
-                case "yearsOfExperience" -> {
-                    if (value instanceof Number num) {
-                        existing.setYearsOfExperience(num.doubleValue());
-                    } else {
-                        throw new BadRequestException("yearsOfExperience must be a number");
-                    }
-                }
-                case "gitHubUrl", "githubUrl" -> existing.setGithubInURL((String) value);
-                case "linkedInUrl", "linkedinUrl" -> existing.setLinkedInURL((String) value);
-                case "skills" -> {
-                    if (value instanceof List<?> rawList) {
-                        List<String> skillNames = rawList.stream().map(Object::toString).toList();
-                        existing.setSkills(resolveSkills(skillNames));
-                    } else {
-                        throw new BadRequestException("skills must be a list of strings");
-                    }
-                }
-                default -> throw new BadRequestException("Unsupported field for patch: " + key);
-            }
-        });
+        if (requestDTO.getEmail() != null) {
+            developerRepository.findByEmail(requestDTO.getEmail())
+                    .filter(other -> !other.getDeveloperId().equals(developerId))
+                    .ifPresent(other -> {
+                        throw new DuplicateResourceException("Email already in use: " + requestDTO.getEmail());
+                    });
+            existing.setEmail(requestDTO.getEmail());
+        }
+        if (requestDTO.getPhoneNumber() != null) {
+            developerRepository.findByPhoneNumber(requestDTO.getPhoneNumber())
+                    .filter(other -> !other.getDeveloperId().equals(developerId))
+                    .ifPresent(other -> {
+                        throw new DuplicateResourceException("Phone number already in use: " + requestDTO.getPhoneNumber());
+                    });
+            existing.setPhoneNumber(requestDTO.getPhoneNumber());
+        }
+        if (requestDTO.getName() != null) {
+            existing.setName(requestDTO.getName());
+        }
+        if (requestDTO.getBio() != null) {
+            existing.setBio(requestDTO.getBio());
+        }
+        if (requestDTO.getCity() != null) {
+            existing.setCity(requestDTO.getCity());
+        }
+        if (requestDTO.getYearsOfExperience() != null) {
+            existing.setYearsOfExperience(requestDTO.getYearsOfExperience());
+        }
+        if (requestDTO.getGitHubUrl() != null) {
+            existing.setGithubInURL(requestDTO.getGitHubUrl());
+        }
+        if (requestDTO.getLinkedInUrl() != null) {
+            existing.setLinkedInURL(requestDTO.getLinkedInUrl());
+        }
+        if (requestDTO.getSkills() != null) {
+            existing.setSkills(resolveSkills(requestDTO.getSkills()));
+        }
 
-        Developer saved = developerRepository.save(existing);
-        return DeveloperResponseDTO.from(saved);
+        return DeveloperResponseDTO.from(developerRepository.save(existing));
     }
 
     @Override
@@ -162,16 +161,18 @@ public class DeveloperServiceImpl implements DeveloperService {
         developerRepository.deleteById(developerId);
     }
 
-    private void applyRequest(Developer developer, CreateDeveloperRequestDTO dto) {
-        developer.setName(dto.getName());
-        developer.setEmail(dto.getEmail());
-        developer.setPhoneNumber(dto.getPhoneNumber());
-        developer.setBio(dto.getBio());
-        developer.setCity(dto.getCity());
-        developer.setYearsOfExperience(dto.getYearsOfExperience());
-        developer.setGithubInURL(dto.getGitHubUrl());
-        developer.setLinkedInURL(dto.getLinkedInUrl());
-        developer.setSkills(resolveSkills(dto.getSkills()));
+    private void ensureUniqueEmailAndPhone(Long developerId, String email, String phoneNumber) {
+        developerRepository.findByEmail(email)
+                .filter(other -> !other.getDeveloperId().equals(developerId))
+                .ifPresent(other -> {
+                    throw new DuplicateResourceException("Email already in use: " + email);
+                });
+
+        developerRepository.findByPhoneNumber(phoneNumber)
+                .filter(other -> !other.getDeveloperId().equals(developerId))
+                .ifPresent(other -> {
+                    throw new DuplicateResourceException("Phone number already in use: " + phoneNumber);
+                });
     }
 
     private List<Skill> resolveSkills(List<String> skillNames) {

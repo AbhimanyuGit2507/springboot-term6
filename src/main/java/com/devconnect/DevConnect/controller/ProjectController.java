@@ -1,9 +1,6 @@
 package com.devconnect.DevConnect.controller;
 
-import com.devconnect.DevConnect.dto.project.AddProjectMemberRequestDTO;
-import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
-import com.devconnect.DevConnect.dto.project.ProjectMemberResponseDTO;
-import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
+import com.devconnect.DevConnect.dto.project.*;
 import com.devconnect.DevConnect.model.ProjectStatus;
 import com.devconnect.DevConnect.service.ProjectService;
 import jakarta.validation.Valid;
@@ -44,6 +41,40 @@ public class ProjectController {
         return ResponseEntity.ok(projectService.getProjectById(id));
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<ProjectResponseDTO>> getProjectsBySkill(@RequestParam String skill) {
+        List<ProjectResponseDTO> projects = projectService.getProjectsBySkill(skill);
+        if (projects.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(projects);
+    }
+
+    @GetMapping("/developer/{developerId}")
+    public ResponseEntity<List<ProjectResponseDTO>> getProjectsByDeveloperId(@PathVariable Long developerId) {
+        List<ProjectResponseDTO> projects = projectService.getProjectsByDeveloperId(developerId);
+        if (projects.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(projects);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ProjectResponseDTO> replaceProject(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateProjectRequestDTO request
+    ) {
+        return ResponseEntity.ok(projectService.replaceProject(id, request));
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<ProjectResponseDTO> updateProject(
+            @PathVariable Long id,
+            @Valid @RequestBody PatchProjectRequestDTO request
+    ) {
+        return ResponseEntity.ok(projectService.updateProject(id, request));
+    }
+
     @PatchMapping("/{id}/status")
     public ResponseEntity<ProjectResponseDTO> updateProjectStatus(
             @PathVariable Long id,
@@ -80,4 +111,3 @@ public class ProjectController {
         return ResponseEntity.noContent().build();
     }
 }
-
